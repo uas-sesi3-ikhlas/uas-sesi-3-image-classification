@@ -1,0 +1,31 @@
+x-worker: &worker
+  build: ./edge-ai
+  image: uas-edge-ai
+  restart: always
+  volumes:
+    - archive:/data
+
+services:
+  edge-ai-1:
+    <<: *worker
+    environment:
+      EDGE_TOKEN: ${EDGE_TOKEN}
+      WORKER_ID: edge-ai-1
+  edge-ai-2:
+    <<: *worker
+    environment:
+      EDGE_TOKEN: ${EDGE_TOKEN}
+      WORKER_ID: edge-ai-2
+  lb:
+    image: nginxinc/nginx-unprivileged:alpine
+    restart: always
+    depends_on: [edge-ai-1, edge-ai-2]
+    ports: ["80:8080"]
+    volumes:
+      - ./nginx/lb.conf:/etc/nginx/conf.d/default.conf:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 15s
+
+volumes:
+  archive:
